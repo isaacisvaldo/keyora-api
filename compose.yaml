@@ -1,0 +1,73 @@
+name: keyora
+x-keyora-service: &keyora
+  build: .
+  environment:
+    NODE_ENV: development
+    HOST: 0.0.0.0
+    DATABASE_URL_FILE: /run/secrets/database_url
+    REDIS_URL_FILE: /run/secrets/redis_url
+    KEYORA_KEY_PROVIDER: local
+    KEYORA_LOCAL_MASTER_KEY_FILE: /run/secrets/master_key
+    KEYORA_OIDC_CONFIG_FILE: /run/secrets/oidc_config
+    KEYORA_REGISTRATION_ENABLED: "false"
+    KEYORA_CORS_ORIGINS: ${KEYORA_CORS_ORIGINS:-}
+  secrets: [database_url, redis_url, master_key, oidc_config]
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: keyora
+      POSTGRES_DB: keyora
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "keyora", "-d", "keyora"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "/run/secrets/redis_config"]
+    secrets: [redis_config, redis_password]
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(cat /run/secrets/redis_password) redis-cli ping | grep -qx PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  migrate:
+    <<: *keyora
+    command: ["npm", "run", "db:migrate"]
+    restart: "no"
+    depends_on:
+      postgres: { condition: service_healthy }
+  api:
+    <<: *keyora
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    ports: ["127.0.0.1:3000:3000"]
+    restart: unless-stopped
+  nginx:
+    image: nginx:1.28-alpine
+    profiles: ["tls"]
+    depends_on: [api]
+    ports: ["443:443"]
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./.local/tls:/etc/keyora/tls:ro
+    restart: unless-stopped
+
+secrets:
+  postgres_password: { file: ./.local/postgres-password }
+  redis_password: { file: ./.local/redis-password }
+  redis_config: { file: ./.local/redis.conf }
+  database_url: { file: ./.local/database-url }
+  redis_url: { file: ./.local/redis-url }
+  master_key: { file: ./.local/master-key }
+  oidc_config: { file: ./.local/oidc.json }
+volumes:
+  postgres_data:
+  redis_data:
