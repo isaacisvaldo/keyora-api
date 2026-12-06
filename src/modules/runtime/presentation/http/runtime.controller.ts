@@ -11,15 +11,27 @@ import { Runtime } from '../../application/use-cases/runtime';
 @ApiBearerAuth()
 @Controller('runtime')
 export class RuntimeController {
-  constructor(private readonly runtime: Runtime, private readonly projects: Projects, private readonly environments: Environments) {}
+  constructor(
+    private readonly runtime: Runtime,
+    private readonly projects: Projects,
+    private readonly environments: Environments,
+  ) {}
 
-  @Post('secrets') @HttpCode(200) @ApiOkResponse({ type: RuntimeResponse })
-  configuration(@Context() ctx: RequestContext, @Body() body: RuntimeDto) { return this.runtime.configuration(ctx, body); }
+  @Post('secrets')
+  @HttpCode(200)
+  @ApiOkResponse({ type: RuntimeResponse })
+  configuration(@Context() ctx: RequestContext, @Body() body: RuntimeDto) {
+    return this.runtime.configuration(ctx, body);
+  }
 
-  @Get('projects') @ApiHeader({ name: 'X-Organization-Id', required: true })
-  projectList(@Context() ctx: RequestContext, @Tenant() org: string) { return this.projects.list(ctx, org); }
+  @Get('projects')
+  @ApiHeader({ name: 'X-Organization-Id', required: true })
+  projectList(@Context() ctx: RequestContext, @Tenant() org: string) {
+    return this.projects.list(ctx, org);
+  }
 
-  @Get('projects/:id/environments') @ApiHeader({ name: 'X-Organization-Id', required: true })
+  @Get('projects/:id/environments')
+  @ApiHeader({ name: 'X-Organization-Id', required: true })
   environmentList(@Context() ctx: RequestContext, @Tenant() org: string, @Param('id', uuid) id: string) {
     return this.environments.list(ctx, org, id);
   }

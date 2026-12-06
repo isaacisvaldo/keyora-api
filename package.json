@@ -15,7 +15,8 @@
     "db:revert": "typeorm migration:revert -d dist/database/data-source.js",
     "bootstrap:admin": "node dist/scripts/bootstrap-admin.js",
     "seed:dev": "node dist/scripts/dev-seed.js",
-    "openapi": "node dist/scripts/openapi.js"
+    "openapi": "node dist/scripts/openapi.js",
+    "recovery:rotate": "node dist/scripts/recover.js"
   },
   "dependencies": {
     "@nestjs/common": "11.1.28",

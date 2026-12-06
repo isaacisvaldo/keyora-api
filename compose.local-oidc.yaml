@@ -1,0 +1,53 @@
+services:
+  api:
+    ports: !reset []
+    user: "${KEYORA_WEB_UID:-1000}:${KEYORA_WEB_GID:-1000}"
+    environment:
+      KEYORA_CORS_ORIGINS: ""
+      NODE_EXTRA_CA_CERTS: /etc/keyora/local-oidc-ca.pem
+    volumes:
+      - ./.local/oidc-dev/tls/ca.pem:/etc/keyora/local-oidc-ca.pem:ro
+  migrate:
+    user: "${KEYORA_WEB_UID:-1000}:${KEYORA_WEB_GID:-1000}"
+
+  web-gateway:
+    environment:
+      KEYORA_REGISTRATION_URL: ""
+      KEYORA_RECOVERY_URL: ""
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    profiles: [tls]
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_HOSTNAME: https://keyora-id.localhost:9443
+      KC_HOSTNAME_STRICT: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HTTP_ENABLED: "true"
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+      - ./.local/oidc-dev/config/keyora-realm.json:/opt/keycloak/data/import/keyora-realm.json:ro
+    restart: unless-stopped
+
+  nginx:
+    depends_on: [api, web, web-gateway, keycloak]
+    ports: !override ["127.0.0.1:9443:443"]
+    volumes:
+      - ./.local/oidc-dev/tls:/etc/keyora/tls:ro
+      - ./deploy/nginx-local-oidc.conf:/etc/nginx/conf.d/keyora-id.conf:ro
+    networks:
+      web_proxy:
+        aliases: [keyora-id.localhost]
+
+secrets:
+  postgres_password: { file: ./.local/oidc-dev/postgres-password }
+  redis_password: { file: ./.local/oidc-dev/redis-password }
+  redis_config: { file: ./.local/oidc-dev/redis.conf }
+  database_url: { file: ./.local/oidc-dev/database-url }
+  redis_url: { file: ./.local/oidc-dev/redis-url }
+  master_key: { file: ./.local/oidc-dev/master-key }
+  oidc_config: { file: ./.local/oidc-dev/config/oidc.json }
+  web_session_key: { file: ./.local/oidc-dev/config/web-session-key }
+
+volumes:
+  keycloak_data:

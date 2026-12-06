@@ -7,7 +7,10 @@ export class SeedRoles1796428800001 implements MigrationInterface {
     for (const [role, grants] of Object.entries(roles)) {
       await runner.query('INSERT INTO roles(code,description) VALUES ($1,$1)', [role]);
       for (const permission of grants) {
-        await runner.query('INSERT INTO role_permissions(role_code,permission_code) VALUES ($1,$2)', [role, permission]);
+        await runner.query('INSERT INTO role_permissions(role_code,permission_code) VALUES ($1,$2)', [
+          role,
+          permission,
+        ]);
       }
     }
   }

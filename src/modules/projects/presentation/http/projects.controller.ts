@@ -11,29 +11,49 @@ import { Projects } from '../../application/use-cases/projects';
 @ApiHeader({ name: 'X-Organization-Id', required: true })
 @Controller('projects')
 export class ProjectsController {
-  constructor(private readonly projects: Projects, private readonly members: Members) {}
+  constructor(
+    private readonly projects: Projects,
+    private readonly members: Members,
+  ) {}
 
   @Get()
-  list(@Context() ctx: RequestContext, @Tenant() org: string) { return this.projects.list(ctx, org); }
+  list(@Context() ctx: RequestContext, @Tenant() org: string) {
+    return this.projects.list(ctx, org);
+  }
 
   @Post()
-  create(@Context() ctx: RequestContext, @Tenant() org: string, @Body() body: NamedSlug) { return this.projects.create(ctx, org, body); }
+  create(@Context() ctx: RequestContext, @Tenant() org: string, @Body() body: NamedSlug) {
+    return this.projects.create(ctx, org, body);
+  }
 
   @Get(':id')
-  get(@Context() ctx: RequestContext, @Tenant() org: string, @Param('id', uuid) id: string) { return this.projects.get(ctx, org, id); }
+  get(@Context() ctx: RequestContext, @Tenant() org: string, @Param('id', uuid) id: string) {
+    return this.projects.get(ctx, org, id);
+  }
 
   @Patch(':id')
-  update(@Context() ctx: RequestContext, @Tenant() org: string, @Param('id', uuid) id: string, @Body() body: Rename) {
+  update(
+    @Context() ctx: RequestContext,
+    @Tenant() org: string,
+    @Param('id', uuid) id: string,
+    @Body() body: Rename,
+  ) {
     return this.projects.change(ctx, org, id, body);
   }
 
-  @Delete(':id') @HttpCode(204)
+  @Delete(':id')
+  @HttpCode(204)
   async remove(@Context() ctx: RequestContext, @Tenant() org: string, @Param('id', uuid) id: string) {
     await this.projects.change(ctx, org, id, { remove: true });
   }
 
   @Post(':id/members')
-  member(@Context() ctx: RequestContext, @Tenant() org: string, @Param('id', uuid) id: string, @Body() body: ProjectMemberDto) {
+  member(
+    @Context() ctx: RequestContext,
+    @Tenant() org: string,
+    @Param('id', uuid) id: string,
+    @Body() body: ProjectMemberDto,
+  ) {
     return this.members.project(ctx, org, id, body);
   }
 }

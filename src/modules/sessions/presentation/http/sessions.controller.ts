@@ -11,8 +11,13 @@ export class SessionsController {
   constructor(private readonly sessions: Sessions) {}
 
   @Get()
-  list(@Context() ctx: RequestContext) { return this.sessions.list(ctx.actor!); }
+  list(@Context() ctx: RequestContext) {
+    return this.sessions.list(ctx.actor!);
+  }
 
-  @Delete(':id') @HttpCode(204)
-  revoke(@Context() ctx: RequestContext, @Param('id', uuid) id: string) { return this.sessions.revoke(ctx, id); }
+  @Delete(':id')
+  @HttpCode(204)
+  revoke(@Context() ctx: RequestContext, @Param('id', uuid) id: string) {
+    return this.sessions.revoke(ctx, id);
+  }
 }

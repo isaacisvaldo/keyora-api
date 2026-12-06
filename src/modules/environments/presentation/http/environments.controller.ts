@@ -18,16 +18,27 @@ export class EnvironmentsController {
   }
 
   @Post('projects/:id/environments')
-  create(@Context() ctx: RequestContext, @Tenant() org: string, @Param('id', uuid) id: string, @Body() body: EnvName) {
+  create(
+    @Context() ctx: RequestContext,
+    @Tenant() org: string,
+    @Param('id', uuid) id: string,
+    @Body() body: EnvName,
+  ) {
     return this.environments.create(ctx, org, id, body.name);
   }
 
   @Patch('environments/:id')
-  update(@Context() ctx: RequestContext, @Tenant() org: string, @Param('id', uuid) id: string, @Body() body: RenameEnvironment) {
+  update(
+    @Context() ctx: RequestContext,
+    @Tenant() org: string,
+    @Param('id', uuid) id: string,
+    @Body() body: RenameEnvironment,
+  ) {
     return this.environments.change(ctx, org, id, body);
   }
 
-  @Delete('environments/:id') @HttpCode(204)
+  @Delete('environments/:id')
+  @HttpCode(204)
   async remove(@Context() ctx: RequestContext, @Tenant() org: string, @Param('id', uuid) id: string) {
     await this.environments.change(ctx, org, id, { remove: true });
   }

@@ -12,15 +12,31 @@ import { Teams } from '../../application/use-cases/teams';
 export class TeamsController {
   constructor(private readonly teams: Teams) {}
   @Get()
-  list(@Context() ctx: RequestContext, @Tenant() org: string) { return this.teams.list(ctx, org); }
+  list(@Context() ctx: RequestContext, @Tenant() org: string) {
+    return this.teams.list(ctx, org);
+  }
   @Post()
-  create(@Context() ctx: RequestContext, @Tenant() org: string, @Body() body: NamedSlug) { return this.teams.create(ctx, org, body); }
-  @Post(':id/members') @HttpCode(204)
-  add(@Context() ctx: RequestContext, @Tenant() org: string, @Param('id', uuid) id: string, @Body() body: UserIdDto) {
+  create(@Context() ctx: RequestContext, @Tenant() org: string, @Body() body: NamedSlug) {
+    return this.teams.create(ctx, org, body);
+  }
+  @Post(':id/members')
+  @HttpCode(204)
+  add(
+    @Context() ctx: RequestContext,
+    @Tenant() org: string,
+    @Param('id', uuid) id: string,
+    @Body() body: UserIdDto,
+  ) {
     return this.teams.membership(ctx, org, id, body.userId);
   }
-  @Delete(':id/members/:userId') @HttpCode(204)
-  remove(@Context() ctx: RequestContext, @Tenant() org: string, @Param('id', uuid) id: string, @Param('userId', uuid) userId: string) {
+  @Delete(':id/members/:userId')
+  @HttpCode(204)
+  remove(
+    @Context() ctx: RequestContext,
+    @Tenant() org: string,
+    @Param('id', uuid) id: string,
+    @Param('userId', uuid) userId: string,
+  ) {
     return this.teams.membership(ctx, org, id, userId, true);
   }
 }

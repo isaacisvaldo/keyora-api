@@ -17,6 +17,7 @@ import { Overview } from './modules/dashboard/application/use-cases/overview';
 import { Environments } from './modules/environments/application/use-cases/environments';
 import { Health } from './modules/health/application/use-cases/health';
 import { Keys } from './modules/key-management/application/use-cases/keys';
+import { KeyProviderAdmin } from './modules/key-providers/application/administration';
 import type { ProviderRegistry } from './modules/key-providers/application/ports/key-management-provider';
 import { Machines } from './modules/machine-identities/application/use-cases/machines';
 import { Organizations } from './modules/organizations/application/use-cases/organizations';
@@ -24,17 +25,42 @@ import { Authorization } from './modules/policies/application/use-cases/authoriz
 import { Policies } from './modules/policies/application/use-cases/policies';
 import { Projects } from './modules/projects/application/use-cases/projects';
 import { Runtime } from './modules/runtime/application/use-cases/runtime';
+import { EnvironmentSecrets } from './modules/secrets/application/use-cases/environment-secrets';
 import { Secrets } from './modules/secrets/application/use-cases/secrets';
 import { SecretVersions } from './modules/secret-versions/application/use-cases/versions';
 import { Sessions } from './modules/sessions/application/use-cases/sessions';
 import { Teams } from './modules/teams/application/use-cases/teams';
 import { Members } from './modules/users/application/use-cases/members';
 
-const TOKENS = [AccessRequests, Audit, Auth, Overview, Environments, Health, Keys, Machines, Organizations,
-  Authorization, Policies, Projects, Runtime, Secrets, SecretVersions, Sessions, Teams, Members, Telemetry];
+const TOKENS = [
+  AccessRequests,
+  Audit,
+  Auth,
+  Overview,
+  Environments,
+  Health,
+  Keys,
+  KeyProviderAdmin,
+  Machines,
+  Organizations,
+  Authorization,
+  Policies,
+  Projects,
+  Runtime,
+  Secrets,
+  EnvironmentSecrets,
+  SecretVersions,
+  Sessions,
+  Teams,
+  Members,
+  Telemetry,
+];
 
 export interface Dependencies {
-  uow: UnitOfWork; cache: Cache; providers: ProviderRegistry; oidc: IdentityProvider;
+  uow: UnitOfWork;
+  cache: Cache;
+  providers: ProviderRegistry;
+  oidc: IdentityProvider;
   queueStatus(): Promise<void>;
   telemetry: Telemetry;
 }
@@ -51,11 +77,20 @@ export function applicationProviders(config: Config, deps: Dependencies): Provid
     [Authorization, auth],
     [Sessions, sessions],
     [Keys, keys],
+    [KeyProviderAdmin, new KeyProviderAdmin(auth, audit, providers)],
     [Secrets, secrets],
+    [EnvironmentSecrets, new EnvironmentSecrets(auth, audit, keys, secrets)],
     [Auth, new Auth(oidc, uow, sessions, audit)],
     [Projects, new Projects(auth, audit)],
     [Organizations, new Organizations(uow, auth, audit, providers, config.registration)],
-    [Members, new Members(uow, auth, audit, new Set(config.issuers.filter(item => item.clientId).map(item => item.issuer)))],
+    [
+      Members,
+      new Members(
+        auth,
+        audit,
+        new Set(config.issuers.filter((item) => item.clientId).map((item) => item.issuer)),
+      ),
+    ],
     [Teams, new Teams(auth, audit)],
     [Environments, new Environments(auth, keys, audit)],
     [SecretVersions, new SecretVersions(auth, audit, secrets, keys)],
@@ -66,24 +101,38 @@ export function applicationProviders(config: Config, deps: Dependencies): Provid
     [Overview, new Overview(auth, audit)],
     [Health, new Health(uow, cache, providers, queueStatus)],
     [Telemetry, telemetry],
-  ].map(([provide, useValue]) => ({ provide, useValue } as Provider));
+  ].map(([provide, useValue]) => ({ provide, useValue }) as Provider);
 }
 
 export async function describeApi() {
-  const app = await NestFactory.create(AppModule.register(TOKENS.map(provide => ({ provide, useValue: {} }))), {
-    logger: false, bodyParser: false, abortOnError: false,
-  });
+  const app = await NestFactory.create(
+    AppModule.register(TOKENS.map((provide) => ({ provide, useValue: {} }))),
+    {
+      logger: false,
+      bodyParser: false,
+      abortOnError: false,
+    },
+  );
   try {
     app.setGlobalPrefix('api/v1');
     return apiDocument(app);
-  } finally { await app.close(); }
+  } finally {
+    await app.close();
+  }
 }
 
 export async function application(config: Config, deps: Dependencies) {
   const app = await NestFactory.create(AppModule.register(applicationProviders(config, deps)), {
-    logger: false, bodyParser: false, abortOnError: false,
+    logger: false,
+    bodyParser: false,
+    abortOnError: false,
   });
-  configureHttp(app, config, deps.telemetry, new SecurityGuard(deps.cache, app.get(Sessions), app.get(Audit)));
+  configureHttp(
+    app,
+    config,
+    deps.telemetry,
+    new SecurityGuard(deps.cache, app.get(Sessions), app.get(Audit)),
+  );
   if (config.swagger) SwaggerModule.setup('api/v1/docs', app, apiDocument(app));
   await app.init();
   return app;

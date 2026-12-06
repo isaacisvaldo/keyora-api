@@ -29,7 +29,9 @@ services:
       retries: 12
   redis:
     image: redis:7.4-alpine
-    command: ["redis-server", "/run/secrets/redis_config"]
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - 'cp /run/secrets/redis_config /tmp/keyora-redis.conf; chown redis:redis /tmp/keyora-redis.conf; chmod 0400 /tmp/keyora-redis.conf; exec docker-entrypoint.sh redis-server /tmp/keyora-redis.conf'
     secrets: [redis_config, redis_password]
     volumes: [redis_data:/data]
     healthcheck:

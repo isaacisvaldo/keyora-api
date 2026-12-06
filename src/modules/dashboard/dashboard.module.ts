@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { OverviewController, RoleCatalogController } from './presentation/http/overview.controller';
+import { DashboardController } from './presentation/http/dashboard.controller';
 
-@Module({ controllers: [OverviewController, RoleCatalogController] })
+@Module({ controllers: [DashboardController] })
 export class DashboardModule {}

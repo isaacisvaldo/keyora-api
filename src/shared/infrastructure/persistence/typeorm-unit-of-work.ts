@@ -10,7 +10,10 @@ function identifier(value: string): string {
 }
 
 class TypeOrmRepository implements Repository {
-  constructor(private readonly manager: EntityManager, private readonly tenantId?: string) {}
+  constructor(
+    private readonly manager: EntityManager,
+    private readonly tenantId?: string,
+  ) {}
 
   query<T>(sql: string, params: unknown[] = []): Promise<T[]> {
     return this.manager.query(sql, params);
@@ -20,7 +23,10 @@ class TypeOrmRepository implements Repository {
     if (!Object.hasOwn(tables, table)) throw new Error('Unknown table');
     if (!this.tenantId) return fields;
     if (!tenantTables.has(table as Table)) throw new Error('Global table in tenant repository');
-    if (fields.organization_id !== undefined && fields.organization_id !== this.tenantId) {
+    if (
+      fields.organization_id !== undefined &&
+      String(fields.organization_id).toLowerCase() !== this.tenantId
+    ) {
       throw new Error('Mismatched tenant');
     }
     return { ...fields, organization_id: this.tenantId };
@@ -39,7 +45,10 @@ class TypeOrmRepository implements Repository {
     const predicate = this.where(this.fields(table, where), parameters);
     const order = identifier(options.order ?? 'created_at');
     const limit = '$' + parameters.push(Math.min(5000, options.limit ?? 100));
-    return this.query<T>(`SELECT * FROM ${identifier(table)}${predicate} ORDER BY ${order} ${options.descending ? 'DESC' : 'ASC'}, id LIMIT ${limit}`, parameters);
+    return this.query<T>(
+      `SELECT * FROM ${identifier(table)}${predicate} ORDER BY ${order} ${options.descending ? 'DESC' : 'ASC'}, id LIMIT ${limit}`,
+      parameters,
+    );
   }
 
   async one<T>(table: string, where: Fields): Promise<T | undefined> {
@@ -48,8 +57,11 @@ class TypeOrmRepository implements Repository {
 
   async insert<T>(table: string, data: Fields): Promise<T> {
     const entries = Object.entries(this.fields(table, data));
-    const [row] = await this.query<T>(`INSERT INTO ${identifier(table)} (${entries.map(([name]) => identifier(name)).join(',')})
-      VALUES (${entries.map((_, index) => '$' + (index + 1)).join(',')}) RETURNING *`, entries.map(([, value]) => value));
+    const [row] = await this.query<T>(
+      `INSERT INTO ${identifier(table)} (${entries.map(([name]) => identifier(name)).join(',')})
+      VALUES (${entries.map((_, index) => '$' + (index + 1)).join(',')}) RETURNING *`,
+      entries.map(([, value]) => value),
+    );
     return row;
   }
 
@@ -58,10 +70,15 @@ class TypeOrmRepository implements Repository {
       throw new Error('Invalid update');
     }
     const parameters: unknown[] = [];
-    const fields = Object.entries(data).map(([name, value]) => `${identifier(name)} = $${parameters.push(value)}`);
+    const fields = Object.entries(data).map(
+      ([name, value]) => `${identifier(name)} = $${parameters.push(value)}`,
+    );
     fields.push('updated_at = now()', 'revision = revision + 1');
     const predicate = this.where(this.fields(table, where), parameters);
-    const result = await this.manager.query(`UPDATE ${identifier(table)} SET ${fields.join(',')}${predicate} RETURNING *`, parameters);
+    const result = await this.manager.query(
+      `UPDATE ${identifier(table)} SET ${fields.join(',')}${predicate} RETURNING *`,
+      parameters,
+    );
     return result[0][0];
   }
 
@@ -84,13 +101,20 @@ class TypeOrmRepository implements Repository {
 export class TypeOrmUnitOfWork implements UnitOfWork {
   constructor(private readonly dataSource: DataSource) {}
 
-  private async run<T>(tenantId: string | undefined, execute: (db: Repository) => Promise<T>): Promise<T> {
+  private async run<T>(
+    tenantId: string | undefined,
+    execute: (db: Repository) => Promise<T>,
+    recovery = false,
+  ): Promise<T> {
     try {
-      return await this.dataSource.transaction(async manager => {
+      return await this.dataSource.transaction(async (manager) => {
         const db = new TypeOrmRepository(manager, tenantId);
         if (tenantId) {
           await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 8712))', [tenantId]);
-          const [org] = await db.query("SELECT id FROM organizations WHERE id = $1 AND status = 'ACTIVE'", [tenantId]);
+          const [org] = await db.query(
+            `SELECT id FROM organizations WHERE id = $1${recovery ? '' : " AND status = 'ACTIVE'"}`,
+            [tenantId],
+          );
           if (!org) throw missing();
         }
         return execute(db);
@@ -104,7 +128,11 @@ export class TypeOrmUnitOfWork implements UnitOfWork {
   }
 
   tenant<T>(organizationId: string, execute: (db: Repository) => Promise<T>): Promise<T> {
-    return this.run(organizationId, execute);
+    return this.run(organizationId.toLowerCase(), execute);
+  }
+
+  recoverTenant<T>(organizationId: string, execute: (db: Repository) => Promise<T>): Promise<T> {
+    return this.run(organizationId.toLowerCase(), execute, true);
   }
 
   global<T>(execute: (db: Repository) => Promise<T>): Promise<T> {

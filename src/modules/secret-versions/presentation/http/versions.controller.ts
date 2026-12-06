@@ -17,7 +17,12 @@ export class VersionsController {
   }
 
   @Post(':version/restore')
-  restore(@Context() ctx: RequestContext, @Tenant() org: string, @Param('id', uuid) id: string, @Param('version', ParseIntPipe) version: number) {
+  restore(
+    @Context() ctx: RequestContext,
+    @Tenant() org: string,
+    @Param('id', uuid) id: string,
+    @Param('version', ParseIntPipe) version: number,
+  ) {
     if (version < 1 || version > 2147483647) throw invalid('INVALID_VERSION');
     return this.versions.restore(ctx, org, id, version);
   }

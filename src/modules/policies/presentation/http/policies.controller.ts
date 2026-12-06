@@ -12,9 +12,16 @@ import { Policies } from '../../application/use-cases/policies';
 export class PoliciesController {
   constructor(private readonly policies: Policies) {}
   @Get()
-  list(@Context() ctx: RequestContext, @Tenant() org: string) { return this.policies.list(ctx, org); }
+  list(@Context() ctx: RequestContext, @Tenant() org: string) {
+    return this.policies.list(ctx, org);
+  }
   @Post()
-  create(@Context() ctx: RequestContext, @Tenant() org: string, @Body() body: NewPolicyDto) { return this.policies.create(ctx, org, body); }
-  @Delete(':id') @HttpCode(204)
-  remove(@Context() ctx: RequestContext, @Tenant() org: string, @Param('id', uuid) id: string) { return this.policies.remove(ctx, org, id); }
+  create(@Context() ctx: RequestContext, @Tenant() org: string, @Body() body: NewPolicyDto) {
+    return this.policies.create(ctx, org, body);
+  }
+  @Delete(':id')
+  @HttpCode(204)
+  remove(@Context() ctx: RequestContext, @Tenant() org: string, @Param('id', uuid) id: string) {
+    return this.policies.remove(ctx, org, id);
+  }
 }

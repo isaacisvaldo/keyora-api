@@ -23,4 +23,5 @@ export interface KeyManagementProvider {
 export interface ProviderRegistry {
   defaultKey(): { kind: string; keyRef: string };
   get(kind: string): KeyManagementProvider;
+  canConfigure(kind: string, keyRef: string): boolean;
 }

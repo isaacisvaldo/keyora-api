@@ -1,19 +1,53 @@
 export const permissions = [
-  'organizations.manage', 'projects.manage', 'environments.manage', 'secrets.metadata.read',
-  'secrets.value.read', 'secrets.runtime.read', 'secrets.create', 'secrets.update', 'secrets.delete',
-  'secrets.import', 'secrets.versions.restore', 'keys.manage', 'keys.rotate', 'policies.manage',
-  'identities.manage', 'audit.read', 'access.request', 'access.approve', 'projects.read', 'environments.read',
+  'organizations.manage',
+  'projects.manage',
+  'environments.manage',
+  'secrets.metadata.read',
+  'secrets.value.read',
+  'secrets.runtime.read',
+  'secrets.create',
+  'secrets.update',
+  'secrets.delete',
+  'secrets.import',
+  'secrets.versions.restore',
+  'secrets.promote',
+  'keys.manage',
+  'keys.rotate',
+  'policies.manage',
+  'identities.manage',
+  'audit.read',
+  'access.request',
+  'access.approve',
+  'projects.read',
+  'environments.read',
 ] as const;
 export type Permission = (typeof permissions)[number];
 const read: Permission[] = ['projects.read', 'environments.read', 'secrets.metadata.read'];
 const develop: Permission[] = [...read, 'secrets.runtime.read', 'access.request'];
-const operate: Permission[] = [...develop, 'projects.manage', 'environments.manage', 'secrets.create',
-  'secrets.update', 'secrets.delete', 'secrets.import', 'secrets.versions.restore'];
+const operate: Permission[] = [
+  ...develop,
+  'projects.manage',
+  'environments.manage',
+  'secrets.create',
+  'secrets.update',
+  'secrets.delete',
+  'secrets.import',
+  'secrets.versions.restore',
+  'secrets.promote',
+];
 export const roles = {
   PLATFORM_ADMIN: [],
   ORGANIZATION_OWNER: permissions,
-  ORGANIZATION_ADMIN: permissions.filter(permission => permission !== 'secrets.value.read'),
-  SECURITY_ADMIN: [...read, 'keys.manage', 'keys.rotate', 'policies.manage', 'identities.manage', 'audit.read', 'access.approve'],
+  ORGANIZATION_ADMIN: permissions.filter((permission) => permission !== 'secrets.value.read'),
+  SECURITY_ADMIN: [
+    ...read,
+    'keys.manage',
+    'keys.rotate',
+    'policies.manage',
+    'identities.manage',
+    'audit.read',
+    'access.approve',
+  ],
   PROJECT_ADMIN: [...operate, 'access.approve'],
   DEVOPS: [...operate],
   DEVELOPER: develop,
@@ -22,7 +56,7 @@ export const roles = {
   MEMBER: [],
 } satisfies Record<string, readonly Permission[]>;
 export type Role = keyof typeof roles;
-export const projectRoles: readonly Role[] = ['PROJECT_ADMIN','DEVOPS','DEVELOPER','AUDITOR','READ_ONLY'];
+export const projectRoles: readonly Role[] = ['PROJECT_ADMIN', 'DEVOPS', 'DEVELOPER', 'AUDITOR', 'READ_ONLY'];
 
 export interface Actor {
   id: string;
@@ -38,6 +72,8 @@ export interface RequestContext {
   ip?: string;
   userAgent?: string;
   actor?: Actor;
+  system?: boolean;
+  failureAudited?: boolean;
 }
 
 export interface Scope {
@@ -47,7 +83,12 @@ export interface Scope {
 }
 
 export class DomainError extends Error {
-  constructor(readonly status: number, readonly code: string) { super(code); }
+  constructor(
+    readonly status: number,
+    readonly code: string,
+  ) {
+    super(code);
+  }
 }
 export const missing = () => new DomainError(404, 'RESOURCE_NOT_FOUND');
 export const denied = () => new DomainError(403, 'ACCESS_DENIED');

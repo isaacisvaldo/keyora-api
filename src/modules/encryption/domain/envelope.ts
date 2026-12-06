@@ -16,11 +16,21 @@ export function seal(key: Buffer, iv: Buffer, value: Buffer, context: Buffer): E
   if (key.length !== 32 || iv.length !== 12) throw unavailable('INVALID_CRYPTO_PARAMETERS');
   const cipher = createCipheriv('aes-256-gcm', key, iv, { authTagLength: 16 });
   cipher.setAAD(context);
-  return { ciphertext: Buffer.concat([cipher.update(value), cipher.final()]), iv, auth_tag: cipher.getAuthTag(), algorithm_version: 1 };
+  return {
+    ciphertext: Buffer.concat([cipher.update(value), cipher.final()]),
+    iv,
+    auth_tag: cipher.getAuthTag(),
+    algorithm_version: 1,
+  };
 }
 
 export function open(key: Buffer, envelope: Encrypted, context: Buffer): Buffer {
-  if (key.length !== 32 || envelope.algorithm_version !== 1 || envelope.iv.length !== 12 || envelope.auth_tag.length !== 16) {
+  if (
+    key.length !== 32 ||
+    envelope.algorithm_version !== 1 ||
+    envelope.iv.length !== 12 ||
+    envelope.auth_tag.length !== 16
+  ) {
     throw unavailable('INVALID_CRYPTO_PARAMETERS');
   }
   let partial: Buffer | undefined;
@@ -38,4 +48,9 @@ export function open(key: Buffer, envelope: Encrypted, context: Buffer): Buffer 
     partial?.fill(0);
     last?.fill(0);
   }
+}
+
+export class EnvelopeEncryption {
+  seal = seal;
+  open = open;
 }

@@ -1,5 +1,23 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsISO8601, IsString, IsUrl, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsISO8601,
+  IsString,
+  IsUrl,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateIf,
+} from 'class-validator';
 import { permissions, roles, type Permission, type Role } from '../../domain/model';
 import { jitPermissions } from '../../../modules/access-requests/application/use-cases/access-requests';
 import { machinePermissions } from '../../../modules/machine-identities/application/use-cases/machines';
@@ -28,20 +46,46 @@ export class RenameEnvironment extends Revision {
   @ApiProperty({ example: 'DEV', pattern: envPattern.source }) @IsString() @Matches(envPattern) name!: string;
 }
 export class SecretMetadata extends Revision {
-  @ApiPropertyOptional({ type: [String], maxItems: 20 }) @optional() @IsArray() @ArrayMaxSize(20) @ArrayUnique() @IsString({ each: true }) @MaxLength(40, { each: true }) tags?: string[];
-  @ApiPropertyOptional({ format: 'date-time', type: String, nullable: true }) @nullable() @IsISO8601({ strict: true, strictSeparator: true }) @Matches(/T.*(?:Z|[+-]\d{2}:\d{2})$/) expiresAt?: string | null;
+  @ApiPropertyOptional({ type: [String], maxItems: 20 })
+  @optional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ArrayUnique()
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  tags?: string[];
+  @ApiPropertyOptional({ format: 'date-time', type: String, nullable: true })
+  @nullable()
+  @IsISO8601({ strict: true, strictSeparator: true })
+  @Matches(/T.*(?:Z|[+-]\d{2}:\d{2})$/)
+  expiresAt?: string | null;
 }
 export class NewSecretDto extends SecretMetadata {
-  @ApiProperty({ pattern: '^[A-Za-z_][A-Za-z0-9_]{0,127}$' }) @IsString() @Matches(/^[A-Za-z_][A-Za-z0-9_]{0,127}$/) name!: string;
+  @ApiProperty({ pattern: '^[A-Za-z_][A-Za-z0-9_]{0,127}$' })
+  @IsString()
+  @Matches(/^[A-Za-z_][A-Za-z0-9_]{0,127}$/)
+  name!: string;
   @ApiProperty({ writeOnly: true, maxLength: 32768 }) @IsString() @MaxLength(32768) value!: string;
 }
 export class UpdateSecretDto extends SecretMetadata {
-  @ApiPropertyOptional({ writeOnly: true, maxLength: 32768 }) @optional() @IsString() @MaxLength(32768) value?: string;
+  @ApiPropertyOptional({ writeOnly: true, maxLength: 32768 })
+  @optional()
+  @IsString()
+  @MaxLength(32768)
+  value?: string;
   @ApiPropertyOptional() @optional() @IsBoolean() disabled?: boolean;
 }
 export class ImportDto {
-  @ApiProperty({ enum: ['env','json'] }) @IsIn(['env','json']) format!: 'env' | 'json';
-  @ApiProperty({ writeOnly: true, maxLength: 500000 }) @IsString() @MinLength(1) @MaxLength(500000) content!: string;
+  @ApiProperty({ enum: ['env', 'json'] }) @IsIn(['env', 'json']) format!: 'env' | 'json';
+  @ApiProperty({ writeOnly: true, maxLength: 500000 })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(500000)
+  content!: string;
+  @ApiPropertyOptional({ enum: ['reject', 'skip', 'replace'] })
+  @optional()
+  @IsIn(['reject', 'skip', 'replace'])
+  strategy?: 'reject' | 'skip' | 'replace';
 }
 export class RuntimeDto {
   @ApiProperty({ example: 'demo-org' }) @IsString() @Matches(slugPattern) organization!: string;
@@ -73,27 +117,59 @@ export class NewAccessDto extends ScopeDto {
 export class NewPolicyDto extends ScopeDto {
   @ApiProperty({ maxLength: nameMax }) @IsString() @MinLength(1) @MaxLength(nameMax) name!: string;
   @ApiProperty({ enum: permissions }) @IsIn(permissions) permission!: Permission;
-  @ApiProperty({ enum: ['ALLOW','DENY','REQUIRE_APPROVAL'] }) @IsIn(['ALLOW','DENY','REQUIRE_APPROVAL']) effect!: 'ALLOW' | 'DENY' | 'REQUIRE_APPROVAL';
+  @ApiProperty({ enum: ['ALLOW', 'DENY', 'REQUIRE_APPROVAL'] })
+  @IsIn(['ALLOW', 'DENY', 'REQUIRE_APPROVAL'])
+  effect!: 'ALLOW' | 'DENY' | 'REQUIRE_APPROVAL';
   @ApiPropertyOptional({ format: 'uuid' }) @optional() @IsUUID() userId?: string;
   @ApiPropertyOptional({ format: 'uuid' }) @optional() @IsUUID() teamId?: string;
   @ApiPropertyOptional({ format: 'uuid' }) @optional() @IsUUID() machineId?: string;
-  @ApiPropertyOptional({ example: '192.0.2.0/24' }) @optional() @IsString() @MaxLength(64) sourceNetwork?: string;
-  @ApiPropertyOptional({ format: 'date-time' }) @optional() @IsISO8601({ strict: true, strictSeparator: true }) startsAt?: string;
-  @ApiPropertyOptional({ format: 'date-time' }) @optional() @IsISO8601({ strict: true, strictSeparator: true }) expiresAt?: string;
+  @ApiPropertyOptional({ example: '192.0.2.0/24' })
+  @optional()
+  @IsString()
+  @MaxLength(64)
+  sourceNetwork?: string;
+  @ApiPropertyOptional({ format: 'date-time' })
+  @optional()
+  @IsISO8601({ strict: true, strictSeparator: true })
+  startsAt?: string;
+  @ApiPropertyOptional({ format: 'date-time' })
+  @optional()
+  @IsISO8601({ strict: true, strictSeparator: true })
+  expiresAt?: string;
 }
 export class NewMachineDto {
   @ApiProperty({ maxLength: nameMax }) @IsString() @MinLength(1) @MaxLength(nameMax) name!: string;
   @ApiPropertyOptional({ format: 'uuid' }) @optional() @IsUUID() projectId?: string;
   @ApiPropertyOptional({ format: 'uuid' }) @optional() @IsUUID() environmentId?: string;
-  @ApiProperty({ format: 'date-time' }) @IsISO8601({ strict: true, strictSeparator: true }) expiresAt!: string;
-  @ApiPropertyOptional({ format: 'uri' }) @optional() @IsUrl({ protocols: ['https'], require_protocol: true, require_tld: false }) @MaxLength(500) issuer?: string;
+  @ApiProperty({ format: 'date-time' })
+  @IsISO8601({ strict: true, strictSeparator: true })
+  expiresAt!: string;
+  @ApiPropertyOptional({ format: 'uri' })
+  @optional()
+  @IsUrl({ protocols: ['https'], require_protocol: true, require_tld: false })
+  @MaxLength(500)
+  issuer?: string;
   @ApiPropertyOptional() @optional() @IsString() @MinLength(1) @MaxLength(500) subject?: string;
   @ApiPropertyOptional() @optional() @IsString() @MinLength(1) @MaxLength(500) audience?: string;
-  @ApiProperty({ enum: machinePermissions, isArray: true }) @IsArray() @ArrayMinSize(1) @ArrayMaxSize(4) @ArrayUnique() @IsIn(machinePermissions, { each: true }) permissions!: Permission[];
+  @ApiProperty({ enum: machinePermissions, isArray: true })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(4)
+  @ArrayUnique()
+  @IsIn(machinePermissions, { each: true })
+  permissions!: Permission[];
 }
 export class ChangeMachineDto extends Revision {
-  @ApiPropertyOptional({ maxLength: nameMax }) @optional() @IsString() @MinLength(1) @MaxLength(nameMax) name?: string;
-  @ApiPropertyOptional({ format: 'date-time' }) @optional() @IsISO8601({ strict: true, strictSeparator: true }) expiresAt?: string;
+  @ApiPropertyOptional({ maxLength: nameMax })
+  @optional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(nameMax)
+  name?: string;
+  @ApiPropertyOptional({ format: 'date-time' })
+  @optional()
+  @IsISO8601({ strict: true, strictSeparator: true })
+  expiresAt?: string;
 }
 export class ProviderDto {
   @ApiProperty() @IsString() @Matches(/^[A-Za-z0-9_-]{1,64}$/) providerId!: string;
@@ -114,7 +190,10 @@ export class DevicePollDto extends TicketDto {
 }
 export class WorkloadDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() organizationId!: string;
-  @ApiProperty({ format: 'uri' }) @IsUrl({ protocols: ['https'], require_protocol: true, require_tld: false }) @MaxLength(500) issuer!: string;
+  @ApiProperty({ format: 'uri' })
+  @IsUrl({ protocols: ['https'], require_protocol: true, require_tld: false })
+  @MaxLength(500)
+  issuer!: string;
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(500) audience!: string;
   @ApiProperty({ writeOnly: true }) @IsString() @MinLength(1) @MaxLength(16384) token!: string;
 }
@@ -126,14 +205,18 @@ export class RefreshDto {
   @ApiProperty({ writeOnly: true }) @IsString() @Matches(tokenPattern) refreshToken!: string;
 }
 export class NewMemberDto {
-  @ApiProperty({ format: 'uri' }) @IsUrl({ protocols: ['https'], require_protocol: true, require_tld: false }) @MaxLength(500) issuer!: string;
+  @ApiProperty({ format: 'uri' })
+  @IsUrl({ protocols: ['https'], require_protocol: true, require_tld: false })
+  @MaxLength(500)
+  issuer!: string;
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(500) subject!: string;
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(nameMax) displayName!: string;
   @ApiProperty({ enum: Object.keys(roles) }) @IsIn(Object.keys(roles)) role!: Role;
 }
 export class UpdateMemberDto {
   @ApiPropertyOptional({ enum: Object.keys(roles) }) @optional() @IsIn(Object.keys(roles)) role?: Role;
-  @ApiPropertyOptional({ enum: ['ACTIVE','DISABLED'] }) @optional() @IsIn(['ACTIVE','DISABLED']) status?: 'ACTIVE' | 'DISABLED';
+  @ApiPropertyOptional({ enum: ['ACTIVE', 'DISABLED'] }) @optional() @IsIn(['ACTIVE', 'DISABLED']) status?:
+    'ACTIVE' | 'DISABLED';
 }
 export class UserIdDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() userId!: string;
@@ -143,8 +226,36 @@ export class ProjectMemberDto extends UserIdDto {
 }
 export class IntegrationDto {
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(nameMax) name!: string;
-  @ApiProperty({ enum: ['ELASTICSEARCH','OIDC','CI_CD'] }) @IsIn(['ELASTICSEARCH','OIDC','CI_CD']) kind!: 'ELASTICSEARCH' | 'OIDC' | 'CI_CD';
+  @ApiProperty({ enum: ['ELASTICSEARCH', 'OIDC', 'CI_CD'] }) @IsIn(['ELASTICSEARCH', 'OIDC', 'CI_CD']) kind!:
+    'ELASTICSEARCH' | 'OIDC' | 'CI_CD';
 }
 export class SettingsDto {
   @ApiProperty({ minimum: 1, maximum: 365 }) @IsInt() @Min(1) @Max(365) rotationDays!: number;
+}
+
+export class CompareEnvironmentsDto {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() targetEnvironmentId!: string;
+}
+export class PromoteSecretDto extends CompareEnvironmentsDto {
+  @ApiProperty({ minimum: 1 }) @IsInt() @Min(1) sourceVersion!: number;
+  @ApiPropertyOptional({ minimum: 1 }) @optional() @IsInt() @Min(1) targetRevision?: number;
+}
+export class BulkDeleteDto {
+  @ApiProperty({ type: [String], maxItems: 100 })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @ArrayUnique()
+  @IsUUID(undefined, { each: true })
+  ids!: string[];
+}
+
+export class ConfigureProviderDto {
+  @ApiProperty({ enum: ['aws-kms', 'local', 'openbao'] }) @IsIn(['aws-kms', 'local', 'openbao']) kind!:
+    'aws-kms' | 'local' | 'openbao';
+  @ApiProperty() @IsString() @MinLength(1) @MaxLength(500) keyRef!: string;
+  @ApiPropertyOptional() @optional() @IsBoolean() makeDefault?: boolean;
+}
+export class RewrapDto {
+  @ApiPropertyOptional({ minimum: 0 }) @optional() @IsInt() @Min(0) @Max(2147483647) afterVersion?: number;
 }

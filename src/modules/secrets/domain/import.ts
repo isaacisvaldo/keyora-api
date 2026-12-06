@@ -5,7 +5,11 @@ export const MAX_VALUE_BYTES = 32 * 1024;
 export const MAX_IMPORT_ITEMS = 100;
 
 export function validateValue(value: string): void {
-  if (typeof value !== 'string' || Buffer.byteLength(value, 'utf8') > MAX_VALUE_BYTES || value.includes('\x00')) {
+  if (
+    typeof value !== 'string' ||
+    Buffer.byteLength(value, 'utf8') > MAX_VALUE_BYTES ||
+    value.includes('\x00')
+  ) {
     throw invalid('INVALID_SECRET_VALUE');
   }
 }
@@ -13,7 +17,8 @@ export function validateValue(value: string): void {
 export function parseImport(format: 'env' | 'json', content: string): [string, string][] {
   const entries = new Map<string, string>();
   function insert(key: string, value: unknown) {
-    if (!secretName.test(key) || typeof value !== 'string' || entries.has(key)) throw invalid('INVALID_IMPORT_ENTRY');
+    if (!secretName.test(key) || typeof value !== 'string' || entries.has(key))
+      throw invalid('INVALID_IMPORT_ENTRY');
     validateValue(value);
     entries.set(key, value);
     if (entries.size > MAX_IMPORT_ITEMS) throw invalid('IMPORT_TOO_MANY_ENTRIES');
@@ -29,14 +34,16 @@ export function parseImport(format: 'env' | 'json', content: string): [string, s
         pair.lastIndex = cursor;
         const match = pair.exec(input);
         if (!match) throw invalid('INVALID_IMPORT_JSON');
-        try { insert(JSON.parse(match[1]), JSON.parse(match[2])); }
-        catch (error) {
+        try {
+          insert(JSON.parse(match[1]), JSON.parse(match[2]));
+        } catch (error) {
           if (error instanceof SyntaxError) throw invalid('INVALID_IMPORT_JSON');
           throw error;
         }
         cursor = pair.lastIndex;
         if (cursor === input.length - 1) break;
-        if (input[cursor] !== ',' || input.slice(cursor + 1, -1).trim() === '') throw invalid('INVALID_IMPORT_JSON');
+        if (input[cursor] !== ',' || input.slice(cursor + 1, -1).trim() === '')
+          throw invalid('INVALID_IMPORT_JSON');
         cursor++;
       }
     }
@@ -49,7 +56,10 @@ export function parseImport(format: 'env' | 'json', content: string): [string, s
     while (cursor < input.length) {
       tail.lastIndex = cursor;
       const blank = tail.exec(input);
-      if (blank && tail.lastIndex > cursor) { cursor = tail.lastIndex; continue; }
+      if (blank && tail.lastIndex > cursor) {
+        cursor = tail.lastIndex;
+        continue;
+      }
       line.lastIndex = cursor;
       const name = line.exec(input);
       if (!name) throw invalid('INVALID_IMPORT_ENV');
@@ -60,15 +70,24 @@ export function parseImport(format: 'env' | 'json', content: string): [string, s
         const match = quoted.exec(input);
         if (!match) throw invalid('INVALID_IMPORT_ENV');
         let value = match[0].slice(1, -1);
-        if (first === '"') value = value.replace(/\\([nr"\\])/g, (_, char: string) =>
-          ({ n: '\n', r: '\r', '"': '"', '\\': '\\' })[char] ?? char);
+        if (first === '"')
+          value = value.replace(
+            /\\([nr"\\])/g,
+            (_, char: string) => ({ n: '\n', r: '\r', '"': '"', '\\': '\\' })[char] ?? char,
+          );
         insert(name[1], value);
         tail.lastIndex = quoted.lastIndex;
         if (!tail.exec(input)) throw invalid('INVALID_IMPORT_ENV');
         cursor = tail.lastIndex;
       } else {
         const end = input.indexOf('\n', cursor);
-        insert(name[1], input.slice(cursor, end === -1 ? input.length : end).split('#')[0].trim());
+        insert(
+          name[1],
+          input
+            .slice(cursor, end === -1 ? input.length : end)
+            .split('#')[0]
+            .trim(),
+        );
         cursor = end === -1 ? input.length : end + 1;
       }
     }

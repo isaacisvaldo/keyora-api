@@ -1,0 +1,55 @@
+services:
+  api:
+    environment:
+      KEYORA_TRUST_PROXIES: "${KEYORA_NGINX_IP:-172.29.97.10},${KEYORA_GATEWAY_IP:-172.29.97.11}"
+    networks:
+      default:
+      web_proxy:
+        aliases: [keyora-api-proxy]
+  web:
+    build:
+      context: ../keyora-web
+      target: web
+    profiles: [tls]
+    restart: unless-stopped
+  web-gateway:
+    build:
+      context: ../keyora-web
+      target: gateway
+    profiles: [tls]
+    environment:
+      KEYORA_API_URL: http://keyora-api-proxy:3000/api/v1
+      KEYORA_WEB_ORIGIN: "${KEYORA_WEB_ORIGIN:-https://127.0.0.1}"
+      KEYORA_WEB_TRUST_PROXY: "${KEYORA_NGINX_IP:-172.29.97.10}"
+      KEYORA_WEB_SESSION_KEY_FILE: /run/secrets/web_session_key
+      REDIS_URL_FILE: /run/secrets/redis_url
+      KEYORA_OIDC_PROVIDER: "${KEYORA_OIDC_PROVIDER:-}"
+      KEYORA_OIDC_ISSUER: "${KEYORA_OIDC_ISSUER:-}"
+      KEYORA_REGISTRATION_URL: "${KEYORA_REGISTRATION_URL:-}"
+      KEYORA_RECOVERY_URL: "${KEYORA_RECOVERY_URL:-}"
+    depends_on:
+      redis: { condition: service_healthy }
+      api: { condition: service_healthy }
+    secrets: [redis_url, web_session_key]
+    user: "${KEYORA_WEB_UID:-1000}:${KEYORA_WEB_GID:-1000}"
+    restart: unless-stopped
+    networks:
+      default:
+      web_proxy:
+        ipv4_address: "${KEYORA_GATEWAY_IP:-172.29.97.11}"
+        aliases: [keyora-web-gateway-proxy]
+  nginx:
+    depends_on: [api, web, web-gateway]
+    volumes:
+      - ../keyora-web/deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      default:
+      web_proxy:
+        ipv4_address: "${KEYORA_NGINX_IP:-172.29.97.10}"
+secrets:
+  web_session_key: { file: ./.local/web-session-key }
+networks:
+  web_proxy:
+    ipam:
+      config:
+        - subnet: "${KEYORA_WEB_SUBNET:-172.29.97.0/24}"
